@@ -1,0 +1,117 @@
+// -------- Line Following Robot --------
+
+// IR sensor pins
+#define IR_SENSOR_RIGHT 2
+#define IR_SENSOR_LEFT 3
+
+// Motor speed (0-255)
+#define MOTOR_SPEED 180
+
+// Right motor pins
+int enableRightMotor = 4;
+int rightMotorPin1 = 5;
+int rightMotorPin2 = 6;
+
+// Left motor pins
+int enableLeftMotor = 9;
+int leftMotorPin1 = 10;
+int leftMotorPin2 = 11;
+
+// Sensor states for calibration
+int rightBlack, leftBlack;
+
+void setup()
+{
+  // PWM frequency adjustment for pins 5 & 6
+  TCCR0B = TCCR0B & B11111000 | B00000010;
+
+  // Motor pins
+  pinMode(enableRightMotor, OUTPUT);
+  pinMode(rightMotorPin1, OUTPUT);
+  pinMode(rightMotorPin2, OUTPUT);
+
+  pinMode(enableLeftMotor, OUTPUT);
+  pinMode(leftMotorPin1, OUTPUT);
+  pinMode(leftMotorPin2, OUTPUT);
+
+  // Sensor pins
+  pinMode(IR_SENSOR_RIGHT, INPUT);
+  pinMode(IR_SENSOR_LEFT, INPUT);
+
+  // Stop motors at start
+  rotateMotor(0, 0);
+
+  delay(2000); // wait before starting
+
+  // Auto-calibration: assume both sensors are over black line at start
+  rightBlack = digitalRead(IR_SENSOR_RIGHT);
+  leftBlack = digitalRead(IR_SENSOR_LEFT);
+}
+
+void loop()
+{
+  int rightValue = digitalRead(IR_SENSOR_RIGHT);
+  int leftValue = digitalRead(IR_SENSOR_LEFT);
+
+  // Convert to "onBlack" boolean
+  bool rightOnBlack = (rightValue == rightBlack);
+  bool leftOnBlack = (leftValue == leftBlack);
+
+  if (rightOnBlack && leftOnBlack)  // both on black → forward
+  {
+    rotateMotor(MOTOR_SPEED, MOTOR_SPEED);
+  }
+  else if (!rightOnBlack && leftOnBlack) // right off line → turn right
+  {
+    rotateMotor(MOTOR_SPEED, -MOTOR_SPEED);
+  }
+  else if (rightOnBlack && !leftOnBlack) // left off line → turn left
+  {
+    rotateMotor(-MOTOR_SPEED, MOTOR_SPEED);
+  }
+  else // both off line → stop
+  {
+    rotateMotor(0, 0);
+  }
+}
+
+void rotateMotor(int rightMotorSpeed, int leftMotorSpeed)
+{
+  // Right motor direction
+  if (rightMotorSpeed > 0)
+  {
+    digitalWrite(rightMotorPin1, HIGH);
+    digitalWrite(rightMotorPin2, LOW);
+  }
+  else if (rightMotorSpeed < 0)
+  {
+    digitalWrite(rightMotorPin1, LOW);
+    digitalWrite(rightMotorPin2, HIGH);
+  }
+  else
+  {
+    digitalWrite(rightMotorPin1, LOW);
+    digitalWrite(rightMotorPin2, LOW);
+  }
+
+  // Left motor direction
+  if (leftMotorSpeed > 0)
+  {
+    digitalWrite(leftMotorPin1, HIGH);
+    digitalWrite(leftMotorPin2, LOW);
+  }
+  else if (leftMotorSpeed < 0)
+  {
+    digitalWrite(leftMotorPin1, LOW);
+    digitalWrite(leftMotorPin2, HIGH);
+  }
+  else
+  {
+    digitalWrite(leftMotorPin1, LOW);
+    digitalWrite(leftMotorPin2, LOW);
+  }
+
+  // Motor speeds
+  analogWrite(enableRightMotor, abs(rightMotorSpeed));
+  analogWrite(enableLeftMotor, abs(leftMotorSpeed));
+}
